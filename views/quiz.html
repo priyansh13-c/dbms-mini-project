@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attempt Quiz - Online Quiz System</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .question-block {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .question-block:last-child {
+            border-bottom: none;
+        }
+        .options-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+        .options-list li {
+            margin-bottom: 10px;
+        }
+        .options-list label {
+            display: flex;
+            align-items: center;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        .options-list input {
+            margin-right: 10px;
+            width: auto;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="quizPageTitle">Loading Quiz...</h1>
+        <nav>
+            <a href="/user-dashboard.html">Back to Dashboard</a>
+        </nav>
+    </header>
+
+    <div class="container" style="max-width: 800px;">
+        <div class="card">
+            <h2 id="quizDescription" style="font-weight: normal; font-size: 1rem; color: #4a5568; margin-bottom: 20px;"></h2>
+            
+            <form id="quizForm">
+                <div id="questionsContainer">
+                    <!-- Questions will be injected here -->
+                </div>
+                <button type="submit" class="btn hidden" id="submitBtn" style="width: 100%; margin-top: 20px;">Submit Answers</button>
+            </form>
+            
+            <div id="resultMsg" class="hidden" style="margin-top: 20px; text-align: center; font-size: 1.2rem;"></div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        checkAuth('user');
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const quizId = urlParams.get('id');
+        let questionsData = [];
+
+        async function loadQuiz() {
+            if (!quizId) {
+                document.getElementById('quizPageTitle').textContent = 'Invalid Quiz ID';
+                return;
+            }
+
+            try {
+                const data = await apiCall(`/user/quiz/${quizId}`);
+                document.getElementById('quizPageTitle').textContent = data.quiz.title;
+                document.getElementById('quizDescription').textContent = data.quiz.description;
+                questionsData = data.questions;
+
+                const container = document.getElementById('questionsContainer');
+                if (questionsData.length === 0) {
+                    container.innerHTML = '<p>No questions available for this quiz yet.</p>';
+                    return;
+                }
+
+                document.getElementById('submitBtn').classList.remove('hidden');
+
+                questionsData.forEach((q, index) => {
+                    let optionsHtml = '';
+                    q.options.forEach(opt => {
+                        optionsHtml += `
+                            <li>
+                                <label>
+                                    <input type="radio" name="question_${q.question_id}" value="${opt.option_id}" required>
+                                    ${opt.option_text}
+                                </label>
+                            </li>
+                        `;
+                    });
+
+                    container.innerHTML += `
+                        <div class="question-block">
+                            <h3>${index + 1}. ${q.question_text}</h3>
+                            <ul class="options-list">
+                                ${optionsHtml}
+                            </ul>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                document.getElementById('questionsContainer').innerHTML = `<p class="error-msg">${error.message}</p>`;
+            }
+        }
+
+        document.getElementById('quizForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const answers = {};
+            
+            for (let [key, value] of formData.entries()) {
+                const qId = key.split('_')[1];
+                answers[qId] = value;
+            }
+
+            try {
+                const res = await apiCall('/user/quiz/submit', 'POST', { quiz_id: quizId, answers });
+                document.getElementById('quizForm').classList.add('hidden');
+                const resultEl = document.getElementById('resultMsg');
+                resultEl.innerHTML = `<strong>Quiz Submitted!</strong><br>Your score is: <span style="color: var(--primary-color); font-size: 2rem;">${res.score}</span>`;
+                resultEl.className = 'success-msg';
+                resultEl.classList.remove('hidden');
+                
+                // Redirect back to dashboard after 3 seconds
+                setTimeout(() => window.location.href = '/user-dashboard.html', 3000);
+            } catch (error) {
+                alert('Failed to submit quiz: ' + error.message);
+            }
+        });
+
+        loadQuiz();
+    </script>
+</body>
+</html>

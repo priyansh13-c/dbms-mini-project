@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Online Quiz System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Admin Dashboard</h1>
+        <nav>
+            <button onclick="showSection('overview')">Overview</button>
+            <button onclick="showSection('createQuiz')">Create Quiz</button>
+            <button onclick="showSection('addQuestions')">Add Questions</button>
+            <button onclick="showSection('usersList')">Users</button>
+            <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- Overview Section -->
+        <section id="overview" class="dashboard-section">
+            <h2 class="mb-20">System Overview</h2>
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <h3>Total Registered Users</h3>
+                    <div class="number" id="totalUsers">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Quizzes Created</h3>
+                    <div class="number" id="totalQuizzes">0</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Recent Quiz Attempts</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Quiz Title</th>
+                            <th>Score</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <!-- Results will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Create Quiz Section -->
+        <section id="createQuiz" class="dashboard-section hidden">
+            <div class="card">
+                <h2 class="card-title">Create New Quiz</h2>
+                <form id="createQuizForm">
+                    <div class="form-group">
+                        <label>Quiz Title</label>
+                        <input type="text" id="quizTitle" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="quizDescription" rows="4"></textarea>
+                    </div>
+                    <button type="submit" class="btn">Create Quiz</button>
+                    <div id="quizMsg" class="hidden"></div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Add Questions Section -->
+        <section id="addQuestions" class="dashboard-section hidden">
+            <div class="card">
+                <h2 class="card-title">Add Questions to Quiz</h2>
+                <div class="form-group">
+                    <label>Select Quiz (ID needed to attach question)</label>
+                    <input type="number" id="qQuizId" placeholder="Enter Quiz ID..." required>
+                </div>
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+                <form id="addQuestionForm">
+                    <div class="form-group">
+                        <label>Question Text</label>
+                        <textarea id="qText" rows="3" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Option A</label>
+                        <input type="text" id="optA" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option B</label>
+                        <input type="text" id="optB" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option C</label>
+                        <input type="text" id="optC" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Option D</label>
+                        <input type="text" id="optD" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Correct Option</label>
+                        <select id="correctOpt" required>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Add Question</button>
+                    <div id="questionMsg" class="hidden"></div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Users Section -->
+        <section id="usersList" class="dashboard-section hidden">
+            <div class="card">
+                <h2 class="card-title">Registered Users</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Registration Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <!-- Users will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        checkAuth('admin');
+
+        function showSection(id) {
+            document.querySelectorAll('.dashboard-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        // Load Data
+        async function loadDashboardData() {
+            try {
+                // Load Stats
+                const stats = await apiCall('/admin/stats');
+                document.getElementById('totalUsers').textContent = stats.totalUsers;
+                document.getElementById('totalQuizzes').textContent = stats.totalQuizzes;
+
+                // Load Results
+                const results = await apiCall('/admin/results');
+                const tbody = document.getElementById('resultsTableBody');
+                tbody.innerHTML = '';
+                results.forEach(r => {
+                    tbody.innerHTML += `<tr>
+                        <td>${r.name}</td>
+                        <td>${r.title}</td>
+                        <td>${r.score}</td>
+                        <td>${new Date(r.attempted_at).toLocaleString()}</td>
+                    </tr>`;
+                });
+
+                // Load Users
+                const users = await apiCall('/admin/users');
+                const utbody = document.getElementById('usersTableBody');
+                utbody.innerHTML = '';
+                users.forEach(u => {
+                    utbody.innerHTML += `<tr>
+                        <td>${u.user_id}</td>
+                        <td>${u.name}</td>
+                        <td>${u.email}</td>
+                        <td>${new Date(u.created_at).toLocaleDateString()}</td>
+                    </tr>`;
+                });
+            } catch (error) {
+                console.error("Error loading dashboard data", error);
+            }
+        }
+
+        // Create Quiz
+        document.getElementById('createQuizForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                title: document.getElementById('quizTitle').value,
+                description: document.getElementById('quizDescription').value
+            };
+            try {
+                const res = await apiCall('/admin/quiz', 'POST', data);
+                showMessage('quizMsg', `Quiz created successfully! Quiz ID: ${res.quizId}`);
+                document.getElementById('createQuizForm').reset();
+                document.getElementById('qQuizId').value = res.quizId; // Auto-fill question form
+                loadDashboardData();
+            } catch (error) {
+                showMessage('quizMsg', error.message, true);
+            }
+        });
+
+        // Add Question
+        document.getElementById('addQuestionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                quiz_id: document.getElementById('qQuizId').value,
+                question_text: document.getElementById('qText').value,
+                option_a: document.getElementById('optA').value,
+                option_b: document.getElementById('optB').value,
+                option_c: document.getElementById('optC').value,
+                option_d: document.getElementById('optD').value,
+                correct_option: document.getElementById('correctOpt').value
+            };
+            try {
+                await apiCall('/admin/question', 'POST', data);
+                showMessage('questionMsg', 'Question added successfully!');
+                document.getElementById('addQuestionForm').reset();
+            } catch (error) {
+                showMessage('questionMsg', error.message, true);
+            }
+        });
+
+        // Init
+        loadDashboardData();
+    </script>
+</body>
+</html>

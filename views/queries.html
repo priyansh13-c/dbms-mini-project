@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBMS Queries Demonstration</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .query-block {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        .sql-keyword { color: #569cd6; font-weight: bold; }
+        .sql-string { color: #ce9178; }
+        .sql-comment { color: #6a9955; font-style: italic; }
+        h3 { margin-top: 30px; color: var(--primary-color); border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>DBMS Mini Project <span style="color: #718096; font-size: 1rem;">| Query Demonstration</span></h1>
+        <nav>
+            <a href="/">Back to Home</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2 class="card-title">Important SQL Queries Used in the Project</h2>
+            <p>This page lists the core CRUD operations and JOIN queries utilized in the Node.js backend to interact with the MySQL database.</p>
+
+            <h3>1. Insert User (Registration)</h3>
+            <p>Inserts a new student record into the `users` table.</p>
+            <div class="query-block">
+                <span class="sql-keyword">INSERT INTO</span> users (name, email, password)<br>
+                <span class="sql-keyword">VALUES</span> (<span class="sql-string">'?'</span>, <span class="sql-string">'?'</span>, <span class="sql-string">'?'</span>);
+            </div>
+
+            <h3>2. Fetch Users (Admin Dashboard)</h3>
+            <p>Retrieves all registered users.</p>
+            <div class="query-block">
+                <span class="sql-keyword">SELECT</span> user_id, name, email, created_at<br>
+                <span class="sql-keyword">FROM</span> users;
+            </div>
+
+            <h3>3. Create Quiz (Admin Dashboard)</h3>
+            <p>Inserts a new quiz record linked to the admin who created it.</p>
+            <div class="query-block">
+                <span class="sql-keyword">INSERT INTO</span> quizzes (title, description, created_by)<br>
+                <span class="sql-keyword">VALUES</span> (<span class="sql-string">'?'</span>, <span class="sql-string">'?'</span>, <span class="sql-string">'?'</span>);
+            </div>
+
+            <h3>4. Fetch Questions with Options (Attempt Quiz)</h3>
+            <p>Fetches questions for a specific quiz, followed by their respective options.</p>
+            <div class="query-block">
+                <span class="sql-comment">-- Fetch Questions</span><br>
+                <span class="sql-keyword">SELECT</span> question_id, question_text<br>
+                <span class="sql-keyword">FROM</span> questions<br>
+                <span class="sql-keyword">WHERE</span> quiz_id = <span class="sql-string">?</span>;<br><br>
+                <span class="sql-comment">-- Fetch Options (for each question_id)</span><br>
+                <span class="sql-keyword">SELECT</span> option_id, option_text<br>
+                <span class="sql-keyword">FROM</span> options<br>
+                <span class="sql-keyword">WHERE</span> question_id = <span class="sql-string">?</span>;
+            </div>
+
+            <h3>5. JOIN Query for Admin Results (Admin Dashboard)</h3>
+            <p>A 3-table JOIN to display student names, quiz titles, and scores.</p>
+            <div class="query-block">
+                <span class="sql-keyword">SELECT</span> u.name, q.title, qa.score, qa.attempted_at<br>
+                <span class="sql-keyword">FROM</span> quiz_attempts qa<br>
+                <span class="sql-keyword">JOIN</span> users u <span class="sql-keyword">ON</span> qa.user_id = u.user_id<br>
+                <span class="sql-keyword">JOIN</span> quizzes q <span class="sql-keyword">ON</span> qa.quiz_id = q.quiz_id<br>
+                <span class="sql-keyword">ORDER BY</span> qa.attempted_at <span class="sql-keyword">DESC</span>;
+            </div>
+
+            <h3>6. JOIN Query for User Attempts (Student Dashboard)</h3>
+            <p>A 2-table JOIN to display a specific student's past attempts and scores.</p>
+            <div class="query-block">
+                <span class="sql-keyword">SELECT</span> q.title, qa.score, qa.attempted_at<br>
+                <span class="sql-keyword">FROM</span> quiz_attempts qa<br>
+                <span class="sql-keyword">JOIN</span> quizzes q <span class="sql-keyword">ON</span> qa.quiz_id = q.quiz_id<br>
+                <span class="sql-keyword">WHERE</span> qa.user_id = <span class="sql-string">?</span><br>
+                <span class="sql-keyword">ORDER BY</span> qa.attempted_at <span class="sql-keyword">DESC</span>;
+            </div>
+            
+            <h3>7. Transaction Query for Adding Questions</h3>
+            <p>Ensures that both the question and its 4 options are inserted atomically. If any insert fails, the whole operation rolls back.</p>
+            <div class="query-block">
+                <span class="sql-keyword">START TRANSACTION</span>;<br><br>
+                <span class="sql-keyword">INSERT INTO</span> questions (quiz_id, question_text) <span class="sql-keyword">VALUES</span> (<span class="sql-string">?</span>, <span class="sql-string">'?'</span>);<br>
+                <span class="sql-comment">-- Get last insert ID for question_id</span><br>
+                <span class="sql-keyword">INSERT INTO</span> options (question_id, option_text, is_correct) <span class="sql-keyword">VALUES</span> (<span class="sql-string">?</span>, <span class="sql-string">'?'</span>, <span class="sql-string">?</span>);<br>
+                <span class="sql-keyword">INSERT INTO</span> options (question_id, option_text, is_correct) <span class="sql-keyword">VALUES</span> (<span class="sql-string">?</span>, <span class="sql-string">'?'</span>, <span class="sql-string">?</span>);<br>
+                <span class="sql-keyword">INSERT INTO</span> options (question_id, option_text, is_correct) <span class="sql-keyword">VALUES</span> (<span class="sql-string">?</span>, <span class="sql-string">'?'</span>, <span class="sql-string">?</span>);<br>
+                <span class="sql-keyword">INSERT INTO</span> options (question_id, option_text, is_correct) <span class="sql-keyword">VALUES</span> (<span class="sql-string">?</span>, <span class="sql-string">'?'</span>, <span class="sql-string">?</span>);<br><br>
+                <span class="sql-keyword">COMMIT</span>;
+            </div>
+        </div>
+    </div>
+</body>
+</html>

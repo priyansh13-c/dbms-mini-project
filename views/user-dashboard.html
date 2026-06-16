@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Online Quiz System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Student Dashboard</h1>
+        <nav>
+            <button onclick="showSection('availableQuizzes')">Available Quizzes</button>
+            <button onclick="showSection('myAttempts')">My Attempts</button>
+            <button onclick="handleLogout()" class="btn-secondary">Logout</button>
+        </nav>
+    </header>
+
+    <div class="container">
+        <!-- Available Quizzes Section -->
+        <section id="availableQuizzes" class="dashboard-section">
+            <h2 class="mb-20">Available Quizzes</h2>
+            <div id="quizzesContainer" style="display: grid; gap: 20px;">
+                <!-- Quizzes will be loaded here -->
+            </div>
+        </section>
+
+        <!-- My Attempts Section -->
+        <section id="myAttempts" class="dashboard-section hidden">
+            <div class="card">
+                <h2 class="card-title">My Quiz History</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Quiz Title</th>
+                            <th>Score</th>
+                            <th>Date Attempted</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attemptsTableBody">
+                        <!-- Attempts will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        checkAuth('user');
+
+        function showSection(id) {
+            document.querySelectorAll('.dashboard-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        async function loadUserDashboard() {
+            try {
+                // Load Quizzes
+                const quizzes = await apiCall('/user/quizzes');
+                const qContainer = document.getElementById('quizzesContainer');
+                qContainer.innerHTML = '';
+                
+                if (quizzes.length === 0) {
+                    qContainer.innerHTML = '<p>No quizzes available right now.</p>';
+                } else {
+                    quizzes.forEach(q => {
+                        qContainer.innerHTML += `
+                            <div class="card flex-space-between" style="margin-bottom: 0;">
+                                <div>
+                                    <h3 style="color: var(--primary-color);">${q.title}</h3>
+                                    <p style="font-size: 0.9rem; color: #4a5568; margin-top: 5px;">${q.description || 'No description provided.'}</p>
+                                </div>
+                                <a href="/quiz.html?id=${q.quiz_id}" class="btn">Attempt Quiz</a>
+                            </div>
+                        `;
+                    });
+                }
+
+                // Load Attempts
+                const attempts = await apiCall('/user/my-attempts');
+                const tbody = document.getElementById('attemptsTableBody');
+                tbody.innerHTML = '';
+                
+                if (attempts.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="text-center">You haven\'t attempted any quizzes yet.</td></tr>';
+                } else {
+                    attempts.forEach(a => {
+                        tbody.innerHTML += `<tr>
+                            <td>${a.title}</td>
+                            <td><strong>${a.score}</strong></td>
+                            <td>${new Date(a.attempted_at).toLocaleString()}</td>
+                        </tr>`;
+                    });
+                }
+
+            } catch (error) {
+                console.error("Error loading user dashboard", error);
+            }
+        }
+
+        // Init
+        loadUserDashboard();
+    </script>
+</body>
+</html>
